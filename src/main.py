@@ -3,6 +3,8 @@ from datetime import datetime
 
 from src.filters import FILTERS
 
+WINDOW_NAME = "Manipulated Webcam"
+
 
 def main():
     cap = cv2.VideoCapture(0)
@@ -17,9 +19,12 @@ def main():
             break
 
         output = FILTERS[mode](frame)
-        cv2.imshow("Manipulated Webcam", output)
+        cv2.imshow(WINDOW_NAME, output)
 
         key = cv2.waitKey(1) & 0xFF
+        if cv2.getWindowProperty(WINDOW_NAME, cv2.WND_PROP_VISIBLE) < 1:
+            break
+
         if key == ord("n"):
             mode = (mode + 1) % len(FILTERS)
         elif key == ord("s"):
