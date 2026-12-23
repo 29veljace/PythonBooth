@@ -231,9 +231,9 @@ def cartoon(frame):
 
 
 FILTERS = [
-    jet,
-    invert,
     original,
+    invert,
+    jet,
     hsv_map,
     grayscale,
     blur,
