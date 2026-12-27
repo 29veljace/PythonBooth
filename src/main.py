@@ -6,6 +6,15 @@ from src.filters import FILTERS
 WINDOW_NAME = "Manipulated Webcam"
 
 
+def save_snapshot(image):
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    filename = f"snapshot_{timestamp}.png"
+    if cv2.imwrite(filename, image):
+        print(f"Saved {filename}")
+    else:
+        print(f"Failed to save {filename}")
+
+
 def main():
     cap = cv2.VideoCapture(0)
     if not cap.isOpened():
@@ -28,10 +37,7 @@ def main():
         if key == ord("n"):
             mode = (mode + 1) % len(FILTERS)
         elif key == ord("s"):
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"snapshot_{timestamp}.png"
-            cv2.imwrite(filename, output)
-            print(f"Saved {filename}")
+            save_snapshot(output)
         elif key == ord("q"):
             break
 
