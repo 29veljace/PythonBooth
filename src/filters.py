@@ -25,6 +25,18 @@ def detect_faces(gray):
         gray, scaleFactor=1.2, minNeighbors=5, minSize=(60, 60)
     )
 
+def detect_eyes(gray, face):
+    x, y, w, h = face
+    roi_gray = gray[y:y + h // 2, x:x + w]
+    eyes = eye_cascade.detectMultiScale(
+        roi_gray, scaleFactor=1.1, minNeighbors=8, minSize=(w // 8, w // 8)
+    )
+    largest = sorted(eyes, key=lambda e: e[2] * e[3], reverse=True)[:2]
+    return sorted(
+        (int(x + ex + ew // 2), int(y + ey + eh // 2), int(ew))
+        for (ex, ey, ew, eh) in largest
+    )
+
 
 def pixelate(img, blocks_w=32, blocks_h=24):
     h, w = img.shape[:2]
@@ -73,15 +85,9 @@ def enlarge_eyes(frame, strength=0.6):
     output = frame.copy()
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
-    for (x, y, w, h) in detect_faces(gray):
-        roi_gray = gray[y:y + h // 2, x:x + w]
-        eyes = eye_cascade.detectMultiScale(
-            roi_gray, scaleFactor=1.1, minNeighbors=8, minSize=(w // 8, w // 8)
-        )
-        for (ex, ey, ew, eh) in eyes[:2]:
-            cx = x + ex + ew // 2
-            cy = y + ey + eh // 2
-            output = bulge(output, cx, cy, int(ew * 0.9), strength)
+    for face in detect_faces(gray):
+        for (cx, cy, eye_width) in detect_eyes(gray, face):
+            output = bulge(output, cx, cy, int(eye_width * 0.9), strength)
 
     return output
 
@@ -146,21 +152,12 @@ def sunglasses(frame):
     output = frame.copy()
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
-    for (x, y, w, h) in detect_faces(gray):
-        roi_gray = gray[y:y + h // 2, x:x + w]
-        eyes = eye_cascade.detectMultiScale(
-            roi_gray, scaleFactor=1.1, minNeighbors=8, minSize=(w // 8, w // 8)
-        )
+    for face in detect_faces(gray):
+        x, y, w, h = face
+        eyes = detect_eyes(gray, face)
 
-        if len(eyes) >= 2:
-            largest = sorted(eyes, key=lambda e: e[2] * e[3], reverse=True)[:2]
-            left, right = sorted(largest, key=lambda e: e[0])
-
-            lx = x + left[0] + left[2] // 2
-            ly = y + left[1] + left[3] // 2
-            rx = x + right[0] + right[2] // 2
-            ry = y + right[1] + right[3] // 2
-
+        if len(eyes) == 2:
+            (lx, ly, _), (rx, ry, _) = eyes
             distance = math.hypot(rx - lx, ry - ly)
             angle = -math.degrees(math.atan2(ry - ly, rx - lx))
             place_sunglasses(
